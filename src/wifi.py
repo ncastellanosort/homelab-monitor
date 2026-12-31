@@ -23,7 +23,12 @@ def connect(ssid, password, attempts=3, wait_s=15, on_wait=None, static=None):
     print("[WiFi] Conectando a '{0}' ...".format(ssid))
     # Reintentar varias veces (cold-boot puede necesitar mas tiempo)
     for intento in range(1, attempts + 1):
-        wlan.connect(ssid, password)
+        try:
+            # Cortar el intento anterior: connect() falla si sigue en curso.
+            wlan.disconnect()
+            wlan.connect(ssid, password)
+        except OSError as e:
+            print("[WiFi] Error al conectar: {0}".format(e))
         for _ in range(wait_s):
             if wlan.isconnected():
                 print("[WiFi] Conectado. IP: {0}".format(wlan.ifconfig()[0]))

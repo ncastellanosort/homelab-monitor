@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- A slow Wi-Fi connection no longer stops the monitor with `OSError: Wifi Internal Error`; the previous attempt is cancelled before retrying.
+
 ## [2.0.0] — 2026-11-07
 
 Tested on an ESP32 with MicroPython 1.23.0: Proxmox check, Telegram alerts (down, reminder, recovery), dashboard and API, static IP, watchdog, safe-boot and both deploy modes.

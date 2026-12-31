@@ -20,6 +20,9 @@ class FakeWLAN:
     def isconnected(self):
         return FakeWLAN.connected
 
+    def disconnect(self):
+        pass
+
     def connect(self, ssid, password):
         FakeWLAN.connect_calls += 1
 
