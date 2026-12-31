@@ -20,6 +20,7 @@ def harness(ticks, monkeypatch):
     cfg = config.from_env({"WIFI_SSID": "casa", "TELEGRAM_TOKEN": "t",
                            "TELEGRAM_CHAT_ID": "1"})
     a = app.App(cfg)
+    a.boot_pending = False
 
     def step(*oks):
         results.extend(oks)
@@ -40,6 +41,27 @@ def test_outage_alert_and_recovery(harness):
     step(True)
     assert len(sent) == 2 and "RECUPERADO" in sent[1]
     assert a.status()["online"] is True
+
+
+def test_boot_message_waits_for_wifi(harness, monkeypatch):
+    a, step, sent = harness
+    a.boot_pending = True
+    FakeWLAN.connected = False
+    monkeypatch.setattr(app.wifi, "connect", lambda *a, **k: FakeWLAN.connected)
+    step(True)
+    assert sent == []
+    FakeWLAN.connected = True
+    step(True, True)
+    assert len(sent) == 1 and a.boot_pending is False
+
+
+def test_boot_message_retries_until_delivered(harness, monkeypatch):
+    a, step, _ = harness
+    a.boot_pending = True
+    answers = [False, True]
+    monkeypatch.setattr(app.notifier, "send", lambda *a: answers.pop(0))
+    step(True, True, True)
+    assert answers == [] and a.boot_pending is False
 
 
 def test_status_before_first_check(harness):

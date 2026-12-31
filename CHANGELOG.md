@@ -5,6 +5,7 @@
 ### Fixed
 
 - A slow Wi-Fi connection no longer stops the monitor with `OSError: Wifi Internal Error`; the previous attempt is cancelled before retrying.
+- The boot notification is no longer lost when Wi-Fi takes long to connect: it is sent once the network is up and retried until Telegram accepts it.
 
 ## [2.0.0] — 2026-11-07
 

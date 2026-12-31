@@ -38,6 +38,7 @@ class App:
         self.mon = Monitor(cfg.CHECK_INTERVAL * 1000, cfg.FAIL_THRESHOLD,
                            cfg.ALERT_COOLDOWN * 1000)
         self.server = None
+        self.boot_pending = True   # aviso de arranque sin entregar
 
     def status(self):
         now = self.clock.now_ms()
@@ -84,6 +85,14 @@ class App:
         if not delivered:
             print("  -> No entregada; se reintentara en el proximo chequeo.")
 
+    def notify_boot(self):
+        c, ip = self.cfg, wifi.ip()
+        print("[Boot] Enviando notificacion a Telegram ...")
+        board.feed()
+        text = notifier.msg_boot(ip, c.WEB_PORT, c.PROXMOX_HOST, c.PROXMOX_PORT,
+                                 self.clock.now_ms() // 1000)
+        self.boot_pending = not self.send(text)
+
     def tick(self):
         """Una vuelta del bucle principal (~1 s)."""
         c, mon = self.cfg, self.mon
@@ -99,6 +108,9 @@ class App:
 
         now = self.clock.now_ms()
         if mon.due(now):
+            # Aqui y no en run(): el Wi-Fi puede tardar; si falla, se reintenta.
+            if self.boot_pending and c.TELEGRAM_ENABLED:
+                self.notify_boot()
             print("[{0}] Verificando Proxmox ...".format(format_uptime(now // 1000)), end="")
             ok, detail = proxmox.check(c.PROXMOX_HOST, c.PROXMOX_PORT, c.REQUEST_TIMEOUT)
             event = mon.on_check(ok, now, detail)
@@ -132,14 +144,6 @@ class App:
         # Si el primer intento falla, tick() sigue reintentando (con el WDT vivo)
         wifi.connect(c.WIFI_SSID, c.WIFI_PASSWORD, on_wait=board.feed,
                             static=c.WIFI_STATIC)
-
-        if wifi.is_connected():
-            ip = wifi.ip()
-            self.server = web.start(c.WEB_PORT, ip)
-            board.feed()
-            print("[Boot] Enviando notificacion a Telegram ...")
-            self.send(notifier.msg_boot(ip, c.WEB_PORT, c.PROXMOX_HOST, c.PROXMOX_PORT,
-                                        self.clock.now_ms() // 1000))
 
         while True:
             try:
